@@ -2,24 +2,29 @@
     background-color: rgba(255, 255, 255, 0.14);
     border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 999px;
-    padding: 2px 10px;
-    spacing: 6px;
-    width: 190px;
+    padding: 0 10px;
+    spacing: 4px;
+    height: 24px;
+    width: 172px;
 }
 
 .spiller-pill-icon {
     color: white;
     font-size: 12px;
+    padding-bottom: 1px;
 }
 
 .spiller-pill-label {
     color: white;
     font-size: 12px;
-    width: 100px;
+}
+
+.spiller-pill-clip {
+    width: 82px;
 }
 
 .spiller-icon-btn {
-    padding: 2px;
+    padding: 0 2px;
     border-radius: 999px;
 }
 
@@ -77,7 +82,7 @@
 
 .spiller-pin-label {
     color: rgba(255, 255, 255, 0.6);
-    font-size: 11px;
+    font-size: 12px;
 }
 
 .spiller-pin-glyph {

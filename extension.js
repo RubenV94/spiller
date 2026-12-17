@@ -54,20 +54,30 @@ class SpillerIndicator extends PanelMenu.Button {
         this._pillBox = new St.BoxLayout({
             style_class: 'spiller-pill',
             vertical: false,
+            y_align: Clutter.ActorAlign.CENTER,
         });
 
-        this._pillIcon = new St.Label({text: '\u266B', style_class: 'spiller-pill-icon'});
+        this._pillIcon = new St.Label({text: '\u266B', style_class: 'spiller-pill-icon', y_align: Clutter.ActorAlign.CENTER});
         this._pillPrev = this._makeIconButton('media-skip-backward-symbolic', () => this._prev());
         this._pillPlay = this._makeIconButton('media-playback-pause-symbolic', () => this._playPause());
         this._pillNext = this._makeIconButton('media-skip-forward-symbolic', () => this._next());
         this._pillLabel = new St.Label({text: 'Nothing playing', style_class: 'spiller-pill-label', y_align: Clutter.ActorAlign.CENTER});
-        this._pillLabel.clutter_text.set_ellipsize(Pango.EllipsizeMode.END);
+        this._pillLabel.clutter_text.set_ellipsize(Pango.EllipsizeMode.NONE);
+        this._pillLabel.x_align = Clutter.ActorAlign.START;
+        this._pillClip = new St.BoxLayout({
+            style_class: 'spiller-pill-clip',
+            clip_to_allocation: true,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._pillClip.add_child(this._pillLabel);
+        this._marqueeText = null;
+        this._marqueeId = 0;
 
         this._pillBox.add_child(this._pillIcon);
         this._pillBox.add_child(this._pillPrev);
         this._pillBox.add_child(this._pillPlay);
         this._pillBox.add_child(this._pillNext);
-        this._pillBox.add_child(this._pillLabel);
+        this._pillBox.add_child(this._pillClip);
         this.add_child(this._pillBox);
 
         // --- Popup (expanded view) ---
@@ -95,6 +105,67 @@ class SpillerIndicator extends PanelMenu.Button {
             this._refresh();
             return GLib.SOURCE_CONTINUE;
         });
+    }
+
+    _stopMarquee() {
+        if (this._marqueeId) {
+            GLib.source_remove(this._marqueeId);
+            this._marqueeId = 0;
+        }
+        this._pillLabel.remove_all_transitions();
+        this._pillLabel.translation_x = 0;
+    }
+
+    _setPillText(text) {
+        if (text === this._marqueeText)
+            return;
+        this._marqueeText = text;
+        this._pillLabel.text = text;
+        this._stopMarquee();
+        // Wait one tick so the label has a size, then start scrolling if it overflows.
+        this._marqueeId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 400, () => {
+            this._marqueeId = 0;
+            this._startMarquee();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _startMarquee() {
+        const full = this._pillLabel.get_preferred_width(-1)[1];
+        const visible = this._pillClip.width;
+        if (visible <= 0 || full <= 0) {
+            // Not laid out yet: try again shortly.
+            this._marqueeId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
+                this._marqueeId = 0;
+                this._startMarquee();
+                return GLib.SOURCE_REMOVE;
+            });
+            return;
+        }
+        const overflow = full - visible;
+        if (overflow <= 0)
+            return;
+        const pxPerSec = 25;
+        const duration = Math.round((overflow / pxPerSec) * 1000);
+        const scrollOnce = () => {
+            this._pillLabel.translation_x = 0;
+            // Pause at the start, scroll left, pause at the end, jump back.
+            this._marqueeId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1500, () => {
+                this._pillLabel.ease({
+                    translation_x: -overflow,
+                    duration,
+                    mode: Clutter.AnimationMode.LINEAR,
+                    onComplete: () => {
+                        this._marqueeId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1500, () => {
+                            scrollOnce();
+                            return GLib.SOURCE_REMOVE;
+                        });
+                    },
+                });
+                return GLib.SOURCE_REMOVE;
+            });
+        };
+        scrollOnce();
     }
 
     _makeIconButton(iconName, onClick) {
@@ -231,12 +302,12 @@ class SpillerIndicator extends PanelMenu.Button {
         const hero = this._heroPlayer();
 
         if (!hero) {
-            this._pillLabel.text = 'Nothing playing';
+            this._setPillText('Nothing playing');
             this._pillPrev.hide();
             this._pillPlay.hide();
             this._pillNext.hide();
         } else {
-            this._pillLabel.text = hero.title || hero.identity;
+            this._setPillText(hero.title || hero.identity);
             this._pillPrev.show();
             this._pillPlay.show();
             this._pillNext.show();
@@ -401,6 +472,7 @@ export default class SpillerExtension extends Extension {
     }
 
     disable() {
+        this._indicator?._stopMarquee();
         this._indicator?.destroy();
         this._indicator = null;
     }
