@@ -7,6 +7,10 @@ MPRIS and lets you control all of them from one sleek popup called the
 **Plane**, or directly from a small pill-shaped player on the taskbar
 called the **Dock**.
 
+
+<img width="475" height="430" alt="image" src="https://github.com/user-attachments/assets/26c71afd-6c4f-42fe-8a24-3ad059b72e13" />
+
+
 ## How it's structured
 
 Because GNOME Shell (which powers Zorin OS's taskbar) only lets shell
@@ -97,7 +101,8 @@ cloned. If you clone it somewhere else, edit the `ExecStart` and
 ## Changelog
 
 - oct 9 2026: Added real app icons for each player, and a project logo
-- oct 11 2026. made Spiller plane transpaent (0,92)
+- oct 11 2026: made Spiller plane transpaent (0,92)
+- dec 17 2026: visual changes, Made dock smaller, centered icons, name scrolling 
 
 ## Status
 
